@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AutoCare Pro — Vehicle Service Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<style>
+/* ══════════════════════════════════════
+   TOKENS & RESET
+══════════════════════════════════════ */
+:root{
+  --bg:#050709;
+  --s1:#0b0e13;
+  --s2:#111620;
+  --s3:#18202e;
+  --border:#1f2a3a;
+  --border2:#2a3749;
+  --accent:#00d4ff;
+  --accent-dim:rgba(0,212,255,.12);
+  --accent-glow:rgba(0,212,255,.25);
+  --orange:#ff6b35;
+  --green:#00e896;
+  --red:#ff4757;
+  --yellow:#ffd32a;
+  --purple:#a855f7;
+  --text:#e8f0fe;
+  --text2:#94a3b8;
+  --text3:#4a5568;
+  --r:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:4px;} ::-webkit-scrollbar-track{background:transparent;} ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+/* ══════════════════════════════════════
+   LOADING SCREEN
+══════════════════════════════════════ */
+#loadScreen{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1.5rem;
+  transition:opacity .5s,transform .5s;
+}
+#loadScreen.done{opacity:0;transform:scale(1.02);pointer-events:none;}
+.load-logo{font-family:'Bebas Neue',sans-serif;font-size:3rem;letter-spacing:4px;color:var(--accent);text-shadow:0 0 30px var(--accent-glow);}
+.load-bar{width:180px;height:3px;background:var(--border);border-radius:3px;overflow:hidden;}
+.load-fill{height:3px;background:linear-gradient(90deg,var(--accent),var(--purple));border-radius:3px;width:0;animation:loadProg 1.4s ease forwards;}
+@keyframes loadProg{to{width:100%;}}
+.load-text{font-size:.78rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase;}
+
+/* ══════════════════════════════════════
+   AUTH SCREEN
+══════════════════════════════════════ */
+#authScreen{
+  display:none;min-height:100vh;
+  position:fixed;inset:0;z-index:500;
+  background:var(--bg);
+}
+#authScreen.visible{display:flex;}
+#authScreen.fadeout{opacity:0;transform:translateY(-8px);transition:opacity .4s,transform .4s;pointer-events:none;}
+
+/* Animated background */
+.auth-bg{
+  position:absolute;inset:0;overflow:hidden;
+}
+.auth-bg-orb{
+  position:absolute;border-radius:50%;filter:blur(80px);
+  animation:orbFloat 8s ease-in-out infinite;
+}
+@keyframes orbFloat{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-20px) scale(1.05);}}
+
+.auth-container{
+  display:flex;min-height:100vh;position:relative;z-index:1;width:100%;
+}
+
+/* Left panel */
+.auth-panel-left{
+  flex:1;display:flex;flex-direction:column;
+  justify-content:center;padding:5rem;
+  position:relative;
+}
+.auth-panel-left::after{
+  content:'';position:absolute;right:0;top:10%;bottom:10%;
+  width:1px;background:linear-gradient(180deg,transparent,var(--border),transparent);
+}
+.auth-wordmark{
+  font-family:'Bebas Neue',sans-serif;font-size:3.5rem;
+  letter-spacing:4px;line-height:1;margin-bottom:.5rem;
+  color:var(--text);
+}
+.auth-wordmark span{color:var(--accent);}
+.auth-version{
+  display:inline-flex;align-items:center;gap:.5rem;
+  background:var(--accent-dim);border:1px solid rgba(0,212,255,.2);
+  color:var(--accent);font-size:.7rem;font-weight:700;
+  padding:.25rem .75rem;border-radius:100px;
+  letter-spacing:1px;text-transform:uppercase;
+  margin-bottom:2.5rem;width:fit-content;
+}
+.auth-headline{
+  font-size:2.2rem;font-weight:800;line-height:1.2;
+  letter-spacing:-.5px;margin-bottom:1.25rem;max-width:460px;
+}
+.auth-headline em{color:var(--accent);font-style:normal;}
+.auth-desc{color:var(--text2);font-size:.95rem;line-height:1.75;max-width:400px;margin-bottom:3rem;}
+
+.auth-feat-list{display:flex;flex-direction:column;gap:1rem;}
+.auth-feat{
+  display:flex;align-items:center;gap:1rem;
+  padding:1rem 1.25rem;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:var(--r);
+  transition:border-color .2s,transform .2s;
+}
+.auth-feat:hover{border-color:var(--border2);transform:translateX(4px);}
+.auth-feat-icon{
+  width:38px;height:38px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;flex-shrink:0;
+}
+.auth-feat-body strong{display:block;font-size:.875rem;font-weight:700;margin-bottom:.1rem;}
+.auth-feat-body span{font-size:.78rem;color:var(--text2);}
+
+.auth-stats{
+  display:flex;gap:2.5rem;margin-top:3rem;
+  padding-top:2rem;border-top:1px solid var(--border);
+}
+.auth-stat-num{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;color:var(--accent);line-height:1;}
+.auth-stat-label{font-size:.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-top:.2rem;}
+
+/* Right panel — form */
+.auth-panel-right{
+  width:500px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  padding:3rem;
+}
+.auth-form-card{
+  width:100%;max-width:420px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:16px;padding:2.5rem;
+  box-shadow:0 40px 80px rgba(0,0,0,.5);
+}
+.auth-form-top{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:2rem;padding-bottom:1.5rem;
+  border-bottom:1px solid var(--border);
+}
+.auth-form-title{font-size:1.4rem;font-weight:800;letter-spacing:-.3px;}
+.auth-tabs-pill{
+  display:flex;background:var(--s2);
+  border:1px solid var(--border);border-radius:8px;padding:3px;gap:3px;
+}
+.auth-tab-pill{
+  padding:.4rem .9rem;border-radius:6px;
+  font-size:.78rem;font-weight:700;border:none;
+  background:none;color:var(--text2);cursor:pointer;
+  transition:all .15s;
+}
+.auth-tab-pill.active{background:var(--accent);color:#000;}
+
+.auth-panel{display:none;}
+.auth-panel.active{display:block;animation:panelIn .25s ease;}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* Form fields */
+.fg{margin-bottom:1.1rem;}
+.fg label{display:block;font-size:.75rem;font-weight:700;color:var(--text2);margin-bottom:.4rem;letter-spacing:.3px;text-transform:uppercase;}
+.fi-wrap{position:relative;}
+.fi-icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);font-size:.9rem;pointer-events:none;z-index:1;}
+.fi{
+  width:100%;background:var(--s2);
+  border:1.5px solid var(--border);color:var(--text);
+  padding:.7rem .9rem .7rem 2.5rem;
+  border-radius:8px;font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:.875rem;outline:none;
+  transition:border-color .15s,box-shadow .15s;
+  appearance:none;
+}
+.fi:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.1);}
+.fi::placeholder{color:var(--text3);}
+.fi.err{border-color:var(--red);}
+.fi.ok{border-color:var(--green);}
+.fi-eye{
+  position:absolute;right:.75rem;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--text3);cursor:pointer;
+  font-size:.85rem;padding:.2rem;transition:color .15s;
+}
+.fi-eye:hover{color:var(--text);}
+.fi-err{font-size:.72rem;color:var(--red);margin-top:.3rem;display:none;align-items:center;gap:.3rem;}
+.fi-err.show{display:flex;}
+
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+
+/* Role picker */
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:1.1rem;}
+.role-pill{
+  padding:.65rem .4rem;border-radius:8px;text-align:center;
+  border:1.5px solid var(--border);background:var(--s2);
+  color:var(--text2);cursor:pointer;transition:all .15s;
+  font-size:.75rem;font-weight:700;
+}
+.role-pill .ri{display:block;font-size:1.2rem;margin-bottom:.25rem;}
+.role-pill.sel{border-color:var(--accent);background:rgba(0,212,255,.08);color:var(--accent);}
+
+/* PW strength */
+.pw-bars{display:flex;gap:3px;margin-top:.5rem;}
+.pw-bar{flex:1;height:3px;border-radius:3px;background:var(--border);transition:background .3s;}
+.pw-hint{font-size:.7rem;color:var(--text3);margin-top:.3rem;}
+
+/* Auth btn */
+.auth-submit{
+  width:100%;padding:.85rem;
+  background:var(--accent);color:#000;
+  border:none;border-radius:8px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-weight:800;font-size:.95rem;cursor:pointer;
+  transition:all .2s;letter-spacing:.3px;
+  position:relative;overflow:hidden;
+  margin-top:.5rem;
+}
+.auth-submit:hover{background:#00e8ff;box-shadow:0 8px 24px rgba(0,212,255,.3);}
+.auth-submit:active{transform:scale(.99);}
+.auth-submit.loading{opacity:.6;cursor:wait;}
+.auth-submit .spinner{display:none;width:16px;height:16px;border:2px solid rgba(0,0,0,.3);border-top-color:#000;border-radius:50%;animation:spin .6s linear infinite;}
+.auth-submit.loading .spinner{display:inline-block;}
+.auth-submit.loading .btn-text{display:none;}
+
+.auth-divider{display:flex;align-items:center;gap:.75rem;margin:1.1rem 0;color:var(--text3);font-size:.75rem;}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.demo-btn{
+  width:100%;padding:.7rem;
+  background:transparent;border:1.5px solid var(--border);
+  color:var(--text2);border-radius:8px;
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.85rem;font-weight:600;
+  cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;gap:.5rem;
+}
+.demo-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+.success-banner{
+  background:rgba(0,232,150,.08);border:1px solid rgba(0,232,150,.2);
+  color:var(--green);border-radius:8px;padding:.7rem 1rem;
+  font-size:.8rem;margin-bottom:1rem;display:none;
+}
+
+/* ══════════════════════════════════════
+   APP SCREEN
+══════════════════════════════════════ */
+#appScreen{display:none;}
+#appScreen.visible{display:flex;min-height:100vh;}
+
+/* Sidebar */
+.sb{
+  width:248px;flex-shrink:0;
+  background:var(--s1);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;height:100vh;
+  z-index:50;transition:transform .3s;
+}
+.sb-head{
+  padding:1.5rem 1.25rem 1.25rem;
+  border-bottom:1px solid var(--border);
+}
+.sb-logo{
+  font-family:'Bebas Neue',sans-serif;font-size:1.6rem;
+  letter-spacing:3px;color:var(--text);
+}
+.sb-logo span{color:var(--accent);}
+.sb-version{font-size:.65rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-top:.1rem;}
+.sb-nav{padding:.75rem;flex:1;overflow-y:auto;}
+.sb-group{font-size:.62rem;color:var(--text3);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:.6rem .5rem .3rem;margin-top:.3rem;}
+.sb-item{
+  display:flex;align-items:center;gap:.7rem;
+  padding:.6rem .75rem;border-radius:8px;
+  cursor:pointer;color:var(--text2);font-size:.85rem;font-weight:600;
+  margin-bottom:.1rem;transition:all .15s;
+}
+.sb-item:hover{background:rgba(255,255,255,.04);color:var(--text);}
+.sb-item.on{background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.15);}
+.sb-item .ic{width:16px;text-align:center;font-size:.9rem;flex-shrink:0;}
+.sb-badge{margin-left:auto;background:var(--red);color:#fff;font-size:.6rem;font-weight:800;padding:.1rem .45rem;border-radius:100px;}
+.sb-foot{padding:.75rem;border-top:1px solid var(--border);}
+.sb-user{display:flex;align-items:center;gap:.65rem;padding:.5rem;border-radius:8px;cursor:pointer;transition:background .15s;}
+.sb-user:hover{background:rgba(255,255,255,.04);}
+.av{
+  width:34px;height:34px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:.85rem;color:#000;
+}
+.sb-user-name{font-size:.82rem;font-weight:700;}
+.sb-user-role{font-size:.68rem;color:var(--text3);}
+.logout-btn{
+  width:100%;margin-top:.5rem;
+  background:none;border:1px solid var(--border);
+  color:var(--text3);padding:.45rem;border-radius:7px;
+  font-size:.75rem;cursor:pointer;transition:all .15s;
+  font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;
+}
+.logout-btn:hover{border-color:var(--red);color:var(--red);}
+
+/* Topbar */
+.main{margin-left:248px;flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(5,7,9,.85);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:.9rem 2rem;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.topbar-left{display:flex;align-items:center;gap:.75rem;}
+.topbar-title{font-size:1.05rem;font-weight:800;letter-spacing:-.2px;}
+.topbar-breadcrumb{font-size:.75rem;color:var(--text3);}
+.topbar-right{display:flex;gap:.6rem;align-items:center;}
+.notif-btn{
+  width:34px;height:34px;border-radius:8px;
+  background:var(--s2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:.9rem;transition:all .15s;
+  position:relative;
+}
+.notif-btn:hover{border-color:var(--border2);}
+.notif-dot{
+  position:absolute;top:5px;right:5px;
+  width:7px;height:7px;border-radius:50%;
+  background:var(--red);border:1.5px solid var(--bg);
+}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1.1rem;border-radius:8px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:.8rem;cursor:pointer;transition:all .15s;border:none;letter-spacing:.2px;}
+.btn-accent{background:var(--accent);color:#000;}
+.btn-accent:hover{background:#00e8ff;box-shadow:0 4px 16px rgba(0,212,255,.3);}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border);}
+.btn-ghost:hover{color:var(--text);border-color:var(--border2);}
+.btn-red{background:rgba(255,71,87,.12);color:var(--red);border:1px solid rgba(255,71,87,.25);}
+.btn-red:hover{background:rgba(255,71,87,.2);}
+.btn-green{background:rgba(0,232,150,.1);color:var(--green);border:1px solid rgba(0,232,150,.25);}
+.btn-orange{background:rgba(255,107,53,.1);color:var(--orange);border:1px solid rgba(255,107,53,.25);}
+.menu-btn{display:none;background:var(--s2);border:1px solid var(--border);color:var(--text2);padding:.4rem .6rem;border-radius:7px;cursor:pointer;font-size:1rem;}
+
+/* Pages */
+.page{padding:2rem;display:none;animation:pIn .25s ease;}
+.page.on{display:block;}
+@keyframes pIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Cards */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);}
+.card-pad{padding:1.5rem;}
+.card-head{display:flex;justify-content:space-between;align-items:center;padding:1.1rem 1.5rem;border-bottom:1px solid var(--border);}
+.card-title{font-size:.9rem;font-weight:800;letter-spacing:-.1px;}
+.card-sub{font-size:.75rem;color:var(--text2);margin-top:.1rem;}
+
+/* KPI strip */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;}
+.kpi{padding:1.25rem 1.5rem;position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;opacity:.6;}
+.kpi.c-accent::before{background:var(--accent);}
+.kpi.c-orange::before{background:var(--orange);}
+.kpi.c-green::before{background:var(--green);}
+.kpi.c-red::before{background:var(--red);}
+.kpi-l{font-size:.72rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem;}
+.kpi-v{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:1px;line-height:1;}
+.kpi-v.c-accent{color:var(--accent);}
+.kpi-v.c-orange{color:var(--orange);}
+.kpi-v.c-green{color:var(--green);}
+.kpi-v.c-red{color:var(--red);}
+.kpi-s{font-size:.72rem;color:var(--text3);margin-top:.25rem;}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:.7rem 1.25rem;text-align:left;font-size:.68rem;color:var(--text3);font-weight:800;text-transform:uppercase;letter-spacing:.6px;background:var(--s2);border-bottom:1px solid var(--border);white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:rgba(255,255,255,.025);}
+tbody td{padding:.85rem 1.25rem;font-size:.84rem;vertical-align:middle;}
+.td-b{font-weight:700;}
+.td-m{color:var(--text2);font-size:.75rem;margin-top:.1rem;}
+
+/* Pills */
+.tag{display:inline-flex;align-items:center;gap:.25rem;padding:.18rem .6rem;border-radius:6px;font-size:.68rem;font-weight:700;}
+.tag-green{background:rgba(0,232,150,.12);color:var(--green);}
+.tag-orange{background:rgba(255,107,53,.12);color:var(--orange);}
+.tag-red{background:rgba(255,71,87,.12);color:var(--red);}
+.tag-blue{background:rgba(0,212,255,.12);color:var(--accent);}
+.tag-yellow{background:rgba(255,211,42,.12);color:var(--yellow);}
+.tag-gray{background:rgba(148,163,184,.1);color:var(--text2);}
+.tag-purple{background:rgba(168,85,247,.12);color:var(--purple);}
+
+/* Vehicle cards */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1rem;}
+.vc{padding:1.5rem;position:relative;}
+.vc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;}
+.vc-brand{font-size:.72rem;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.2rem;}
+.vc-name{font-size:1.05rem;font-weight:800;}
+.vc-reg{background:var(--s2);border:1px solid var(--border);color:var(--text2);font-size:.68rem;font-weight:800;padding:.25rem .6rem;border-radius:6px;letter-spacing:.5px;}
+.vc-metas{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-bottom:1rem;}
+.vc-meta{background:var(--s2);border-radius:6px;padding:.5rem .6rem;}
+.vc-meta-v{font-size:.8rem;font-weight:700;color:var(--text);}
+.vc-meta-l{font-size:.65rem;color:var(--text3);margin-top:.1rem;}
+.prog-wrap{margin-bottom:1rem;}
+.prog-top{display:flex;justify-content:space-between;font-size:.68rem;color:var(--text3);margin-bottom:.35rem;}
+.prog-track{height:5px;background:var(--s3);border-radius:3px;}
+.prog-fill{height:5px;border-radius:3px;transition:width .8s ease;}
+.prog-green{background:var(--green);}
+.prog-orange{background:var(--orange);}
+.prog-red{background:var(--red);}
+.vc-foot{display:flex;justify-content:space-between;align-items:center;}
+.vc-actions{display:flex;gap:.4rem;}
+.ic-btn{width:30px;height:30px;border-radius:7px;background:var(--s2);border:1px solid var(--border);color:var(--text3);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.8rem;transition:all .15s;}
+.ic-btn:hover{border-color:var(--accent);color:var(--accent);}
+.ic-btn.r:hover{border-color:var(--red);color:var(--red);}
+
+/* Form */
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;}
+.fg2-full{grid-column:1/-1;}
+.fg2 .fg3,.fg2-full .fg3,.fg3{display:flex;flex-direction:column;gap:.3rem;}
+.fg3 label{font-size:.72rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;}
+.fc{
+  background:var(--s2);border:1.5px solid var(--border);
+  color:var(--text);padding:.65rem .9rem;border-radius:8px;
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.875rem;
+  outline:none;transition:border-color .15s;appearance:none;width:100%;
+}
+.fc:focus{border-color:var(--accent);}
+.fc::placeholder{color:var(--text3);}
+select.fc{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%234a5568' d='M5 7L0 2h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .8rem center;padding-right:2rem;}
+
+/* Modal */
+.overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;padding:1rem;}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--s1);border:1px solid var(--border);border-radius:14px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;transform:scale(.96) translateY(10px);transition:transform .25s;}
+.overlay.open .modal{transform:scale(1) translateY(0);}
+.modal-h{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--s1);z-index:1;}
+.modal-h h3{font-size:1.05rem;font-weight:800;}
+.x-btn{background:none;border:none;color:var(--text3);font-size:1.3rem;cursor:pointer;transition:color .15s;padding:.1rem .3rem;line-height:1;}
+.x-btn:hover{color:var(--text);}
+.modal-b{padding:1.5rem;}
+.modal-f{padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:.6rem;position:sticky;bottom:0;background:var(--s1);}
+
+/* Confirm */
+.cdialog{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.cdialog.open{opacity:1;pointer-events:all;}
+.cbox{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:2rem;max-width:350px;width:90%;text-align:center;}
+.cbox-icon{font-size:2.2rem;margin-bottom:.75rem;}
+.cbox-title{font-size:1.05rem;font-weight:800;margin-bottom:.4rem;}
+.cbox-msg{color:var(--text2);font-size:.84rem;line-height:1.6;margin-bottom:1.5rem;}
+.cbox-btns{display:flex;gap:.6rem;justify-content:center;}
+
+/* Toast */
+.toast-wrap{position:fixed;bottom:1.5rem;right:1.5rem;z-index:9990;display:flex;flex-direction:column;gap:.5rem;}
+.toast{
+  background:var(--s1);border:1px solid var(--border);
+  border-left:3px solid var(--accent);
+  border-radius:10px;padding:.85rem 1.1rem;
+  min-width:270px;max-width:330px;
+  box-shadow:0 16px 40px rgba(0,0,0,.5);
+  transform:translateX(110%);opacity:0;
+  transition:transform .3s cubic-bezier(.175,.885,.32,1.275),opacity .3s;
+}
+.toast.on{transform:translateX(0);opacity:1;}
+.toast.t-green{border-left-color:var(--green);}
+.toast.t-red{border-left-color:var(--red);}
+.toast.t-yellow{border-left-color:var(--yellow);}
+.toast-title{font-size:.84rem;font-weight:800;margin-bottom:.15rem;}
+.toast-body{color:var(--text2);font-size:.75rem;line-height:1.4;}
+
+/* Reminder items */
+.rem-list{display:flex;flex-direction:column;gap:.6rem;}
+.rem-item{display:flex;align-items:center;gap:.85rem;padding:.9rem 1.1rem;background:var(--s2);border:1px solid var(--border);border-radius:8px;}
+.rem-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.rem-info{flex:1;}
+.rem-name{font-size:.84rem;font-weight:700;}
+.rem-sub{font-size:.72rem;color:var(--text2);margin-top:.1rem;}
+.rem-days{font-size:.8rem;font-weight:800;white-space:nowrap;}
+
+/* Empty state */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4rem 2rem;text-align:center;gap:.6rem;}
+.empty-ico{font-size:3rem;opacity:.25;}
+.empty h3{font-size:.95rem;font-weight:800;}
+.empty p{font-size:.82rem;color:var(--text2);max-width:260px;line-height:1.6;}
+
+/* Filters */
+.flt-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.25rem;}
+.flt{padding:.38rem .9rem;border-radius:100px;font-size:.75rem;font-weight:700;background:var(--s2);border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all .15s;}
+.flt.on{background:rgba(0,212,255,.1);border-color:rgba(0,212,255,.3);color:var(--accent);}
+
+/* Stepper */
+.stepper{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;}
+.snode{display:flex;align-items:center;gap:.3rem;font-size:.68rem;font-weight:700;}
+.scirc{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:800;border:2px solid var(--border3,var(--border));color:var(--text3);}
+.scirc.done{background:var(--green);border-color:var(--green);color:#000;}
+.scirc.curr{background:var(--accent);border-color:var(--accent);color:#000;}
+.sline{width:16px;height:2px;background:var(--border);}
+.sline.done{background:var(--green);}
+
+/* Chart bars */
+.chart{display:flex;align-items:flex-end;gap:5px;height:64px;padding:.3rem 0;}
+.cb-col{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;}
+.cb-bar{width:100%;background:rgba(0,212,255,.2);border-radius:3px 3px 0 0;transition:height .5s ease,background .15s;}
+.cb-bar:hover{background:var(--accent);}
+.cb-label{font-size:.58rem;color:var(--text3);}
+
+/* Profile */
+.pro-grid{display:grid;grid-template-columns:260px 1fr;gap:1.25rem;}
+.pro-av{width:72px;height:72px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.8rem;color:#000;margin:0 auto 1rem;border:3px solid rgba(0,212,255,.2);}
+
+/* Centers grid */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;}
+.cc{padding:1.25rem;}
+.cc-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.4rem;}
+.cc-name{font-weight:800;font-size:.95rem;}
+.cc-loc{font-size:.75rem;color:var(--text2);margin-bottom:.6rem;}
+.cc-stars{color:var(--yellow);font-size:.78rem;}
+.cc-tags{display:flex;gap:.3rem;flex-wrap:wrap;margin:.6rem 0;}
+.cc-foot{display:flex;justify-content:space-between;align-items:center;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border);}
+
+/* Analytics */
+.ana-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+.bbar{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;}
+.bbar-label{font-size:.78rem;min-width:110px;color:var(--text2);}
+.bbar-track{flex:1;height:7px;background:var(--s3);border-radius:3px;overflow:hidden;}
+.bbar-fill{height:7px;border-radius:3px;background:var(--accent);}
+.bbar-num{font-size:.72rem;color:var(--text3);min-width:24px;text-align:right;}
+
+/* Responsive */
+@media(max-width:1024px){.auth-panel-left{padding:3rem;}.auth-headline{font-size:1.8rem;}}
+@media(max-width:900px){
+  .auth-panel-left{display:none;}
+  .auth-panel-right{width:100%;}
+  .sb{transform:translateX(-100%);}
+  .sb.open{transform:translateX(0);}
+  .main{margin-left:0;}
+  .kpi-row{grid-template-columns:1fr 1fr;}
+  .fg2{grid-template-columns:1fr;}
+  .menu-btn{display:block;}
+  .ana-grid{grid-template-columns:1fr;}
+  .pro-grid{grid-template-columns:1fr;}
+}
+@media(max-width:600px){
+  .topbar{padding:.75rem 1rem;}
+  .page{padding:1rem;}
+  .kpi-row{grid-template-columns:1fr 1fr;}
+  .auth-form-card{padding:1.75rem 1.5rem;}
+  .frow{grid-template-columns:1fr;}
+  .auth-panel-right{padding:1.5rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- ── LOADING ── -->
+<div id="loadScreen">
+  <div class="load-logo">AUTOCARE</div>
+  <div class="load-bar"><div class="load-fill"></div></div>
+  <div class="load-text">Initializing database...</div>
+</div>
+
+<!-- ── TOASTS ── -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ── CONFIRM ── -->
+<div class="cdialog" id="cdialog">
+  <div class="cbox">
+    <div class="cbox-icon" id="cd-ico">⚠️</div>
+    <div class="cbox-title" id="cd-title">Confirm</div>
+    <div class="cbox-msg" id="cd-msg">Are you sure?</div>
+    <div class="cbox-btns">
+      <button class="btn btn-ghost" id="cd-no">Cancel</button>
+      <button class="btn btn-red" id="cd-yes">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL ── -->
+<div class="overlay" id="modalOv"><div class="modal" id="modalBox"></div></div>
+
+<!-- ════════════════════════════════
+     AUTH SCREEN
+════════════════════════════════ -->
+<div id="authScreen">
+  <div class="auth-bg">
+    <div class="auth-bg-orb" style="width:500px;height:500px;background:rgba(0,212,255,.04);top:-100px;left:-100px;animation-delay:0s"></div>
+    <div class="auth-bg-orb" style="width:400px;height:400px;background:rgba(168,85,247,.04);bottom:-50px;right:200px;animation-delay:3s"></div>
+    <div class="auth-bg-orb" style="width:300px;height:300px;background:rgba(255,107,53,.03);top:40%;right:100px;animation-delay:1.5s"></div>
+  </div>
+
+  <div class="auth-container">
+    <!-- LEFT -->
+    <div class="auth-panel-left">
+      <div class="auth-wordmark">AUTO<span>CARE</span></div>
+      <div class="auth-version">⚡ Pro v3.0</div>
+      <div class="auth-headline">India's Most <em>Reliable</em><br/>Vehicle Service Tracker</div>
+      <p class="auth-desc">Stop guessing when your next service is due. AutoCare tracks every vehicle, sends timely reminders, and keeps your service history forever.</p>
+      <div class="auth-feat-list">
+        <div class="auth-feat"><div class="auth-feat-icon" style="background:rgba(0,212,255,.1)">🔔</div><div class="auth-feat-body"><strong>Smart Reminders</strong><span>Email & SMS alerts 7 days before service is due</span></div></div>
+        <div class="auth-feat"><div class="auth-feat-icon" style="background:rgba(0,232,150,.1)">📜</div><div class="auth-feat-body"><strong>Digital Service History</strong><span>Upload bills, track parts, download reports</span></div></div>
+        <div class="auth-feat"><div class="auth-feat-icon" style="background:rgba(255,107,53,.1)">📍</div><div class="auth-feat-body"><strong>Nearby Service Centers</strong><span>Find authorized centers and book online</span></div></div>
+        <div class="auth-feat"><div class="auth-feat-icon" style="background:rgba(168,85,247,.1)">🧠</div><div class="auth-feat-body"><strong>AI Cost Predictor</strong><span>Estimate next service cost before you go</span></div></div>
+      </div>
+      <div class="auth-stats">
+        <div><div class="auth-stat-num">12K+</div><div class="auth-stat-label">Vehicles Tracked</div></div>
+        <div><div class="auth-stat-num">98K+</div><div class="auth-stat-label">Reminders Sent</div></div>
+        <div><div class="auth-stat-num">340+</div><div class="auth-stat-label">Service Centers</div></div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="auth-panel-right">
+      <div class="auth-form-card">
+        <div class="auth-form-top">
+          <div class="auth-form-title" id="authFormTitle">Welcome Back</div>
+          <div class="auth-tabs-pill">
+            <button class="auth-tab-pill active" id="tl" onclick="swtch('login')">Login</button>
+            <button class="auth-tab-pill" id="tr" onclick="swtch('register')">Register</button>
+          </div>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="auth-panel active" id="pl">
+          <div class="success-banner" id="regSuccess">✅ Account created! Please sign in.</div>
+          <div class="fg">
+            <label>Email Address</label>
+            <div class="fi-wrap"><span class="fi-icon">📧</span><input class="fi" id="li_email" type="email" placeholder="you@email.com" autocomplete="email"/></div>
+            <div class="fi-err" id="li_email_e">⚠ Please enter a valid email</div>
+          </div>
+          <div class="fg">
+            <label style="display:flex;justify-content:space-between">Password <a href="#" onclick="fakeReset()" style="color:var(--accent);font-size:.7rem;text-decoration:none;text-transform:none;font-weight:600">Forgot?</a></label>
+            <div class="fi-wrap"><span class="fi-icon">🔑</span><input class="fi" id="li_pw" type="password" placeholder="Your password" autocomplete="current-password"/><button class="fi-eye" onclick="eyeTog('li_pw',this)" type="button">👁</button></div>
+            <div class="fi-err" id="li_pw_e">⚠ Email or password is incorrect</div>
+          </div>
+          <button class="auth-submit" id="loginBtn" onclick="doLogin()"><span class="btn-text">Sign In →</span><span class="spinner"></span></button>
+          <div class="auth-divider">or try instantly</div>
+          <button class="demo-btn" onclick="demoAccess()">🚗 &nbsp;Use Demo Account — No signup needed</button>
+        </div>
+
+        <!-- REGISTER -->
+        <div class="auth-panel" id="pr">
+          <div class="fg">
+            <label>I am a</label>
+            <div class="role-grid">
+              <div class="role-pill sel" data-r="owner" onclick="pickRole(this)"><span class="ri">👤</span>Owner</div>
+              <div class="role-pill" data-r="service" onclick="pickRole(this)"><span class="ri">🛠</span>Service</div>
+              <div class="role-pill" data-r="admin" onclick="pickRole(this)"><span class="ri">👨‍💼</span>Admin</div>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>First Name *</label><div class="fi-wrap"><span class="fi-icon">👤</span><input class="fi" id="rf" type="text" placeholder="Rahul"/></div><div class="fi-err" id="rf_e">⚠ Required</div></div>
+            <div class="fg"><label>Last Name</label><div class="fi-wrap"><span class="fi-icon">👤</span><input class="fi" id="rl" type="text" placeholder="Patel"/></div></div>
+          </div>
+          <div class="fg"><label>Email *</label><div class="fi-wrap"><span class="fi-icon">📧</span><input class="fi" id="re" type="email" placeholder="you@email.com" oninput="liveEmail(this)"/></div><div class="fi-err" id="re_e">⚠ Email already in use</div></div>
+          <div class="frow">
+            <div class="fg"><label>Phone</label><div class="fi-wrap"><span class="fi-icon">📱</span><input class="fi" id="rph" type="tel" placeholder="+91 98765 43210"/></div></div>
+            <div class="fg"><label>City</label><div class="fi-wrap"><span class="fi-icon">📍</span><input class="fi" id="rct" type="text" placeholder="Surat"/></div></div>
+          </div>
+          <div class="fg"><label>Password * (min 8 chars)</label><div class="fi-wrap"><span class="fi-icon">🔑</span><input class="fi" id="rpw" type="password" placeholder="Create a strong password" oninput="pwStr(this.value)"/><button class="fi-eye" onclick="eyeTog('rpw',this)" type="button">👁</button></div>
+            <div class="pw-bars" id="pwBars"><div class="pw-bar" id="pb1"></div><div class="pw-bar" id="pb2"></div><div class="pw-bar" id="pb3"></div><div class="pw-bar" id="pb4"></div></div>
+            <div class="pw-hint" id="pwHint"></div>
+          </div>
+          <div class="fg"><label>Confirm Password *</label><div class="fi-wrap"><span class="fi-icon">🔑</span><input class="fi" id="rc" type="password" placeholder="Repeat password" oninput="matchPw()"/><button class="fi-eye" onclick="eyeTog('rc',this)" type="button">👁</button></div><div class="fi-err" id="rc_e">⚠ Passwords do not match</div></div>
+          <button class="auth-submit" id="regBtn" onclick="doRegister()"><span class="btn-text">Create Account →</span><span class="spinner"></span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     APP SCREEN
+════════════════════════════════ -->
+<div id="appScreen">
+  <!-- SIDEBAR -->
+  <aside class="sb" id="sb">
+    <div class="sb-head">
+      <div class="sb-logo">AUTO<span>CARE</span></div>
+      <div class="sb-version">Vehicle Service Manager</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-group">Main</div>
+      <div class="sb-item on" data-p="dashboard"><span class="ic">🏠</span> Dashboard</div>
+      <div class="sb-item" data-p="vehicles"><span class="ic">🚗</span> My Vehicles <span class="sb-badge" id="ovBadge" style="display:none">0</span></div>
+      <div class="sb-item" data-p="reminders"><span class="ic">🔔</span> Reminders</div>
+      <div class="sb-group">Service</div>
+      <div class="sb-item" data-p="booking"><span class="ic">📅</span> Book Service</div>
+      <div class="sb-item" data-p="history"><span class="ic">📜</span> Service History</div>
+      <div class="sb-group">Explore</div>
+      <div class="sb-item" data-p="centers"><span class="ic">📍</span> Service Centers</div>
+      <div class="sb-item" data-p="analytics"><span class="ic">📊</span> Analytics</div>
+      <div class="sb-group">Account</div>
+      <div class="sb-item" data-p="profile"><span class="ic">👤</span> My Profile</div>
+    </nav>
+    <div class="sb-foot">
+      <div class="sb-user" onclick="nav('profile')">
+        <div class="av" id="sbAv">?</div>
+        <div><div class="sb-user-name" id="sbName">—</div><div class="sb-user-role" id="sbRole">—</div></div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">🚪 Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" onclick="document.getElementById('sb').classList.toggle('open')">☰</button>
+        <div>
+          <div class="topbar-title" id="tbTitle">Dashboard</div>
+          <div class="topbar-breadcrumb">AutoCare Pro</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="notif-btn" onclick="nav('reminders')" title="Reminders"><div class="notif-dot" id="notifDot" style="display:none"></div>🔔</div>
+        <button class="btn btn-accent" id="paBtn" onclick="openVehicleModal()">+ Add Vehicle</button>
+      </div>
+    </div>
+    <div class="page on" id="p-dashboard"></div>
+    <div class="page" id="p-vehicles"></div>
+    <div class="page" id="p-reminders"></div>
+    <div class="page" id="p-booking"></div>
+    <div class="page" id="p-history"></div>
+    <div class="page" id="p-centers"></div>
+    <div class="page" id="p-analytics"></div>
+    <div class="page" id="p-profile"></div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   DATABASE — IndexedDB (robust, versioned)
+══════════════════════════════════════════════════ */
+const DB = (() => {
+  const NAME = 'AutoCarePro', VER = 1;
+  let db = null;
+
+  async function open() {
+    if (db) return db;
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(NAME, VER);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        ['users','vehicles','service_history','bookings','centers'].forEach(s => {
+          if (!d.objectStoreNames.contains(s))
+            d.createObjectStore(s, { keyPath: 'id', autoIncrement: true });
+        });
+      };
+      req.onsuccess = e => { db = e.target.result; res(db); };
+      req.onerror = () => rej(new Error('DB failed to open'));
+      req.onblocked = () => rej(new Error('DB blocked'));
+    });
+  }
+
+  function store(name, mode = 'readonly') {
+    return db.transaction(name, mode).objectStore(name);
+  }
+
+  function all(s) {
+    return open().then(() => new Promise((r, j) => {
+      const q = store(s).getAll(); q.onsuccess = () => r(q.result); q.onerror = j;
+    }));
+  }
+  function one(s, id) {
+    return open().then(() => new Promise((r, j) => {
+      const q = store(s).get(id); q.onsuccess = () => r(q.result); q.onerror = j;
+    }));
+  }
+  function ins(s, d) {
+    return open().then(() => new Promise((r, j) => {
+      const q = store(s, 'readwrite').add(d); q.onsuccess = () => r(q.result); q.onerror = j;
+    }));
+  }
+  function upd(s, d) {
+    return open().then(() => new Promise((r, j) => {
+      const q = store(s, 'readwrite').put(d); q.onsuccess = () => r(q.result); q.onerror = j;
+    }));
+  }
+  function rm(s, id) {
+    return open().then(() => new Promise((r, j) => {
+      const q = store(s, 'readwrite').delete(id); q.onsuccess = () => r(); q.onerror = j;
+    }));
+  }
+  function find(s, fn) {
+    return all(s).then(rows => rows.find(fn) || null);
+  }
+
+  return { open, all, one, ins, upd, rm, find };
+})();
+
+/* ══════════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════════ */
+const $ = id => document.getElementById(id);
+
+function daysDiff(s) {
+  const n = new Date(); n.setHours(0,0,0,0);
+  const d = new Date(s); d.setHours(0,0,0,0);
+  return Math.round((d - n) / 86400000);
+}
+function nextSvcDate(last, interval) {
+  const d = new Date(last);
+  d.setDate(d.getDate() + interval);
+  return d.toISOString().slice(0, 10);
+}
+function fmtDate(s) {
+  if (!s) return '—';
+  return new Date(s).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function svcPct(last, iv) {
+  return Math.min(100, Math.round(((new Date() - new Date(last)) / 86400000 / iv) * 100));
+}
+function statusPill(d) {
+  if (d < 0) return `<span class="tag tag-red">🚨 Overdue ${Math.abs(d)}d</span>`;
+  if (d <= 14) return `<span class="tag tag-orange">⚠️ Due in ${d}d</span>`;
+  if (d <= 30) return `<span class="tag tag-yellow">⏰ ${d} days</span>`;
+  return `<span class="tag tag-green">✓ ${d} days</span>`;
+}
+function starsStr(n) {
+  return '⭐'.repeat(Math.floor(n)) + (n % 1 >= .5 ? '½' : '');
+}
+
+// Simple deterministic hash (demo use only)
+function hashPw(pw) {
+  let h = 5381;
+  for (let i = 0; i < pw.length; i++) h = ((h << 5) + h) ^ pw.charCodeAt(i);
+  return 'p_' + Math.abs(h).toString(36);
+}
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+function toast(title, msg = '', type = '') {
+  const wrap = $('toastWrap');
+  const el = document.createElement('div');
+  el.className = `toast ${type ? 't-'+type : ''}`;
+  el.innerHTML = `<div class="toast-title">${title}</div>${msg ? `<div class="toast-body">${msg}</div>` : ''}`;
+  wrap.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+  setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 350); }, 3500);
+}
+
+/* ══════════════════════════════════════════════════
+   CONFIRM DIALOG
+══════════════════════════════════════════════════ */
+function askConfirm(title, msg, yesLabel = 'Delete', icon = '🗑️') {
+  return new Promise(res => {
+    $('cd-ico').textContent = icon;
+    $('cd-title').textContent = title;
+    $('cd-msg').textContent = msg;
+    $('cd-yes').textContent = yesLabel;
+    $('cdialog').classList.add('open');
+    $('cd-yes').onclick = () => { $('cdialog').classList.remove('open'); res(true); };
+    $('cd-no').onclick = () => { $('cdialog').classList.remove('open'); res(false); };
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════════════ */
+function openModal(html) {
+  $('modalBox').innerHTML = html;
+  $('modalOv').classList.add('open');
+}
+function closeModal() { $('modalOv').classList.remove('open'); }
+$('modalOv').addEventListener('click', e => { if (e.target === $('modalOv')) closeModal(); });
+
+/* ══════════════════════════════════════════════════
+   AUTH — state & helpers
+══════════════════════════════════════════════════ */
+let CU = null; // current user
+let selRole = 'owner';
+
+function swtch(tab) {
+  ['login','register'].forEach(t => {
+    $(t==='login'?'pl':'pr').classList.toggle('active', t===tab);
+    $(t==='login'?'tl':'tr').classList.toggle('active', t===tab);
+  });
+  $('authFormTitle').textContent = tab==='login' ? 'Welcome Back' : 'Create Account';
+}
+
+function pickRole(el) {
+  document.querySelectorAll('.role-pill').forEach(p => p.classList.remove('sel'));
+  el.classList.add('sel');
+  selRole = el.dataset.r;
+}
+
+function eyeTog(id, btn) {
+  const el = $(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+  btn.textContent = el.type === 'password' ? '👁' : '🙈';
+}
+
+function pwStr(pw) {
+  const bars = ['pb1','pb2','pb3','pb4'];
+  let s = 0;
+  if (pw.length >= 8) s++;
+  if (/[A-Z]/.test(pw)) s++;
+  if (/[0-9]/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw)) s++;
+  const colors = ['var(--red)','var(--yellow)','var(--orange)','var(--green)'];
+  const hints = ['Weak — add numbers & symbols','Fair — add uppercase letters','Good — almost there!','Strong 💪'];
+  bars.forEach((b, i) => $(b).style.background = i < s ? colors[s-1] : 'var(--border)');
+  $('pwHint').textContent = pw ? hints[s-1] || hints[0] : '';
+  $('pwHint').style.color = s > 0 ? colors[s-1] : 'var(--text3)';
+}
+
+function matchPw() {
+  const p = $('rpw').value, c = $('rc').value;
+  const err = $('rc_e');
+  if (c && p !== c) err.classList.add('show');
+  else err.classList.remove('show');
+}
+
+async function liveEmail(inp) {
+  if (!inp.value.includes('@')) return;
+  const ex = await DB.find('users', u => u.email === inp.value.toLowerCase().trim());
+  const err = $('re_e');
+  if (ex) { err.classList.add('show'); inp.classList.add('err'); }
+  else { err.classList.remove('show'); inp.classList.remove('err'); inp.classList.add('ok'); }
+}
+
+function fakeReset() { toast('📧 Reset link sent', 'Check your email inbox.', 'green'); }
+
+/* ── REGISTER ── */
+async function doRegister() {
+  ['rf_e','re_e','rc_e'].forEach(id => $(id).classList.remove('show'));
+  const fname = $('rf').value.trim();
+  const lname = $('rl').value.trim();
+  const email = $('re').value.trim().toLowerCase();
+  const phone = $('rph').value.trim();
+  const city = $('rct').value.trim();
+  const pw = $('rpw').value;
+  const conf = $('rc').value;
+
+  let ok = true;
+  if (!fname) { $('rf_e').classList.add('show'); ok = false; }
+  if (!email || !email.includes('@')) { $('re_e').textContent = '⚠ Valid email required'; $('re_e').classList.add('show'); ok = false; }
+  if (pw !== conf) { $('rc_e').classList.add('show'); ok = false; }
+  if (pw.length < 8) { toast('Password too short ⚠️', 'Minimum 8 characters.', 'yellow'); ok = false; }
+  if (!ok) return;
+
+  const btn = $('regBtn');
+  btn.classList.add('loading'); btn.disabled = true;
+
+  try {
+    const ex = await DB.find('users', u => u.email === email);
+    if (ex) {
+      $('re_e').textContent = '⚠ Email already registered';
+      $('re_e').classList.add('show');
+      return;
+    }
+    await new Promise(r => setTimeout(r, 700)); // simulated latency
+    await DB.ins('users', {
+      first_name: fname, last_name: lname,
+      email, phone, city,
+      password: hashPw(pw),
+      role: selRole,
+      created_at: new Date().toISOString(),
+    });
+    toast('Account Created! 🎉', `Welcome, ${fname}! Please sign in.`, 'green');
+    $('li_email').value = email;
+    $('regSuccess').style.display = 'block';
+    swtch('login');
+  } catch(e) {
+    toast('Registration failed', e.message, 'red');
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+
+/* ── LOGIN ── */
+async function doLogin() {
+  ['li_email_e','li_pw_e'].forEach(id => $(id).classList.remove('show'));
+  const email = $('li_email').value.trim().toLowerCase();
+  const pw = $('li_pw').value;
+  if (!email) { $('li_email_e').classList.add('show'); return; }
+
+  const btn = $('loginBtn');
+  btn.classList.add('loading'); btn.disabled = true;
+
+  try {
+    await new Promise(r => setTimeout(r, 600));
+    const user = await DB.find('users', u => u.email === email);
+    if (!user || user.password !== hashPw(pw)) {
+      $('li_pw_e').classList.add('show');
+      $('li_pw').classList.add('err');
+      return;
+    }
+    CU = user;
+    sessionStorage.setItem('ac_uid', user.id);
+    await launchApp(user);
+  } catch(e) {
+    toast('Login error', e.message, 'red');
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+
+/* ── DEMO LOGIN ── */
+async function demoAccess() {
+  try {
+    let demo = await DB.find('users', u => u.email === 'demo@autocare.in');
+    if (!demo) {
+      const id = await DB.ins('users', {
+        first_name: 'Rahul', last_name: 'Patel',
+        email: 'demo@autocare.in', phone: '+91 98765 43210', city: 'Surat',
+        password: hashPw('demo1234'), role: 'owner',
+        created_at: new Date().toISOString(),
+      });
+      demo = await DB.one('users', id);
+    }
+    CU = demo;
+    sessionStorage.setItem('ac_uid', demo.id);
+    await seedData();
+    await launchApp(demo);
+  } catch(e) {
+    toast('Demo access failed', e.message, 'red');
+  }
+}
+
+/* ── LAUNCH APP ── */
+async function launchApp(user) {
+  $('sbName').textContent = `${user.first_name} ${user.last_name}`;
+  $('sbAv').textContent = (user.first_name[0] || '?').toUpperCase();
+  $('sbRole').textContent = user.role === 'owner' ? 'Vehicle Owner' : user.role === 'service' ? 'Service Center' : 'Administrator';
+
+  $('authScreen').classList.add('fadeout');
+  setTimeout(() => {
+    $('authScreen').style.display = 'none';
+    $('appScreen').classList.add('visible');
+  }, 400);
+
+  await renderDashboard();
+
+  // Overdue alert
+  setTimeout(async () => {
+    try {
+      const vs = await DB.all('vehicles');
+      const od = vs.filter(v => daysDiff(nextSvcDate(v.last_service, v.service_interval)) < 0);
+      if (od.length) {
+        toast(`🚨 ${od.length} Overdue Service${od.length > 1 ? 's' : ''}`, od.map(v => `${v.brand} ${v.model}`).join(', '), 'red');
+        $('notifDot').style.display = '';
+      }
+    } catch(e) {}
+  }, 1200);
+}
+
+/* ── LOGOUT ── */
+async function doLogout() {
+  if (!await askConfirm('Sign Out?', 'You will be returned to the login screen.', 'Sign Out', '🚪')) return;
+  CU = null;
+  sessionStorage.removeItem('ac_uid');
+  $('appScreen').classList.remove('visible');
+  $('authScreen').style.display = 'flex';
+  $('authScreen').classList.remove('fadeout');
+  swtch('login');
+  $('li_email').value = ''; $('li_pw').value = '';
+  $('regSuccess').style.display = 'none';
+}
+
+/* ══════════════════════════════════════════════════
+   SEED DATA
+══════════════════════════════════════════════════ */
+async function seedData() {
+  const vs = await DB.all('vehicles');
+  if (vs.length > 0) return;
+  await DB.ins('vehicles', {brand:'Maruti Suzuki',model:'Swift',type:'Car',fuel:'Petrol',year:'2021',reg:'GJ05AB1234',purchase_date:'2021-04-15',last_service:'2025-03-15',service_interval:180,odometer:45200,color:'#00d4ff'});
+  await DB.ins('vehicles', {brand:'Honda',model:'Activa',type:'Bike',fuel:'Petrol',year:'2022',reg:'GJ05XY5678',purchase_date:'2022-01-10',last_service:'2025-01-10',service_interval:90,odometer:12800,color:'#a855f7'});
+  await DB.ins('vehicles', {brand:'Hyundai',model:'Creta',type:'Car',fuel:'Diesel',year:'2020',reg:'GJ05MN9012',purchase_date:'2020-07-20',last_service:'2025-02-20',service_interval:180,odometer:62000,color:'#00e896'});
+  await DB.ins('service_history', {vehicle_id:1,service_date:'2025-03-15',service_type:'Full Service + Oil Change',center:'Maruti Authorised, Surat',cost:4200,description:'Engine oil, filter, brake check, AC recharge',next_service_date:'2025-09-15',status:'Completed'});
+  await DB.ins('service_history', {vehicle_id:2,service_date:'2025-01-10',service_type:'Regular Servicing',center:'Honda Service Hub, Adajan',cost:1100,description:'Chain lube, air filter, brake pads',next_service_date:'2025-07-10',status:'Completed'});
+  await DB.ins('service_history', {vehicle_id:3,service_date:'2025-02-20',service_type:'Wheel Alignment + AC Service',center:'AutoZone Premium, Ring Road',cost:3800,description:'Wheel alignment, AC gas top-up',next_service_date:'2025-08-20',status:'Completed'});
+  await DB.ins('service_history', {vehicle_id:1,service_date:'2024-09-10',service_type:'Oil Change',center:'Maruti Authorised, Surat',cost:1800,description:'Engine oil change only',next_service_date:'2025-03-10',status:'Completed'});
+  await DB.ins('service_history', {vehicle_id:2,service_date:'2024-07-05',service_type:'Tyre Replacement',center:'Honda Service Hub',cost:2400,description:'Both tyres replaced',next_service_date:'2026-07-05',status:'Completed'});
+  const nd = new Date(); nd.setDate(nd.getDate() + 3);
+  await DB.ins('bookings', {vehicle_id:2,center_id:2,booking_date:nd.toISOString().slice(0,10),time_slot:'10:00 AM',service_type:'Regular Servicing',notes:'Overdue service',status:'Pending',created_at:new Date().toISOString()});
+  await DB.ins('centers', {name:'Maruti Authorised Service',location:'Varachha Road, Surat',distance:'2.1 km',rating:4.8,reviews:248,type:'Authorised',tags:['AC Repair','Denting','Painting'],contact:'0261-2345678',open:'8AM–7PM',approved:true});
+  await DB.ins('centers', {name:'Honda Service Hub',location:'Adajan, Surat',distance:'3.5 km',rating:4.5,reviews:182,type:'Authorised',tags:['Bikes','Scooters','Accessories'],contact:'0261-3456789',open:'9AM–6PM',approved:true});
+  await DB.ins('centers', {name:'AutoZone Premium',location:'Ring Road, Surat',distance:'4.8 km',rating:4.3,reviews:97,type:'Multi-Brand',tags:['24/7','Towing','Denting'],contact:'0261-4567890',open:'24/7',approved:true});
+  await DB.ins('centers', {name:'Tata Care Centre',location:'Citylight, Surat',distance:'6.2 km',rating:4.6,reviews:134,type:'Authorised',tags:['EV Service','Warranty','Insurance'],contact:'0261-5678901',open:'8AM–8PM',approved:true});
+}
+
+/* ══════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════ */
+const PAGE_TITLES = {dashboard:'Dashboard',vehicles:'My Vehicles',reminders:'Service Reminders',booking:'Book Service',history:'Service History',centers:'Service Centers',analytics:'Analytics',profile:'My Profile'};
+const PAGE_ACTIONS = {
+  dashboard:{l:'+ Add Vehicle',fn:'openVehicleModal()'},
+  vehicles:{l:'+ Add Vehicle',fn:'openVehicleModal()'},
+  reminders:{l:'+ Add Vehicle',fn:'openVehicleModal()'},
+  booking:{l:'+ New Booking',fn:'openBookingModal()'},
+  history:{l:'+ Add Record',fn:'openHistoryModal()'},
+  centers:{l:'+ Add Center',fn:'openCenterModal()'},
+  analytics:{l:'↻ Refresh',fn:'renderAnalytics()'},
+  profile:{l:'✏️ Edit Profile',fn:'openEditProfile()'},
+};
+
+function nav(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('on'));
+  document.querySelectorAll('.sb-item').forEach(el => el.classList.remove('on'));
+  $(`p-${p}`).classList.add('on');
+  const si = document.querySelector(`[data-p="${p}"]`);
+  if (si) si.classList.add('on');
+  $('tbTitle').textContent = PAGE_TITLES[p] || p;
+  const pa = PAGE_ACTIONS[p];
+  if (pa) { $('paBtn').textContent = pa.l; $('paBtn').setAttribute('onclick', pa.fn); }
+  renderPage(p);
+  if (window.innerWidth <= 900) $('sb').classList.remove('open');
+}
+
+document.querySelectorAll('.sb-item').forEach(el => el.addEventListener('click', () => nav(el.dataset.p)));
+
+async function renderPage(p) {
+  try {
+    if (p === 'dashboard') await renderDashboard();
+    if (p === 'vehicles') await renderVehicles();
+    if (p === 'reminders') await renderReminders();
+    if (p === 'booking') await renderBooking();
+    if (p === 'history') await renderHistory();
+    if (p === 'centers') await renderCenters();
+    if (p === 'analytics') await renderAnalytics();
+    if (p === 'profile') await renderProfile();
+  } catch(e) {
+    toast('Render error', e.message, 'red');
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════════════════ */
+async function renderDashboard() {
+  const [vs, hs, bs] = await Promise.all([DB.all('vehicles'), DB.all('service_history'), DB.all('bookings')]);
+  const rems = vs.map(v => ({ ...v, next: nextSvcDate(v.last_service, v.service_interval), days: daysDiff(nextSvcDate(v.last_service, v.service_interval)) })).sort((a,b) => a.days - b.days);
+  const overdue = rems.filter(r => r.days < 0).length;
+  const soon = rems.filter(r => r.days >= 0 && r.days <= 30).length;
+  const total = hs.reduce((s,h) => s + (h.cost||0), 0);
+
+  // badge
+  const badge = $('ovBadge');
+  if (overdue > 0) { badge.textContent = overdue; badge.style.display = ''; }
+  else badge.style.display = 'none';
+
+  // chart
+  const mc = new Array(12).fill(0);
+  hs.forEach(h => { if (h.service_date) mc[new Date(h.service_date).getMonth()] += h.cost || 0; });
+  const maxM = Math.max(...mc, 1);
+  const months = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+  const chartHtml = mc.map((v,i) => `<div class="cb-col"><div class="cb-bar" style="height:${Math.round((v/maxM)*52)+4}px" title="₹${v.toLocaleString()}"></div><div class="cb-label">${months[i]}</div></div>`).join('');
+
+  // reminders top 3
+  const t3 = rems.slice(0, 3);
+  const remHtml = t3.map(r => {
+    const col = r.days < 0 ? 'var(--red)' : r.days <= 14 ? 'var(--orange)' : 'var(--green)';
+    const lbl = r.days < 0 ? `${Math.abs(r.days)}d overdue` : r.days === 0 ? 'Today!' : `${r.days}d left`;
+    return `<div class="rem-item"><div class="rem-dot" style="background:${col}"></div><div class="rem-info"><div class="rem-name">${r.brand} ${r.model}</div><div class="rem-sub">${r.reg} · Next: ${fmtDate(r.next)}</div></div><div class="rem-days" style="color:${col}">${lbl}</div><button class="btn btn-ghost" style="font-size:.72rem;padding:.3rem .65rem" onclick="openBookingFor(${r.id})">Book</button></div>`;
+  }).join('');
+
+  // recent history
+  const recent = [...hs].sort((a,b) => new Date(b.service_date)-new Date(a.service_date)).slice(0, 4);
+  const rows = await Promise.all(recent.map(async h => {
+    const v = vs.find(x => x.id === h.vehicle_id);
+    return `<tr><td><div class="td-b">${v ? v.brand+' '+v.model : 'Unknown'}</div><div class="td-m">${v ? v.reg : ''}</div></td><td>${h.service_type}</td><td>${fmtDate(h.service_date)}</td><td>₹${(h.cost||0).toLocaleString()}</td><td><span class="tag tag-green">✓ Done</span></td></tr>`;
+  }));
+
+  $('p-dashboard').innerHTML = `
+    <div class="kpi-row">
+      <div class="card kpi c-accent"><div class="kpi-l">Vehicles</div><div class="kpi-v c-accent">${vs.length}</div><div class="kpi-s">Registered</div></div>
+      <div class="card kpi c-red"><div class="kpi-l">Overdue</div><div class="kpi-v c-red">${overdue}</div><div class="kpi-s">Need attention now</div></div>
+      <div class="card kpi c-orange"><div class="kpi-l">Due Soon</div><div class="kpi-v c-orange">${soon}</div><div class="kpi-s">Within 30 days</div></div>
+      <div class="card kpi c-green"><div class="kpi-l">Total Spent</div><div class="kpi-v c-green">₹${(total/1000).toFixed(1)}K</div><div class="kpi-s">On servicing</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div class="card"><div class="card-head"><div><div class="card-title">🔔 Upcoming Reminders</div><div class="card-sub">Sorted by urgency</div></div><button class="btn btn-ghost" style="font-size:.72rem" onclick="nav('reminders')">All →</button></div><div style="padding:1.1rem">${t3.length ? `<div class="rem-list">${remHtml}</div>` : '<div class="empty" style="padding:1.5rem"><div class="empty-ico">🎉</div><h3>All vehicles up to date!</h3></div>'}</div></div>
+      <div class="card"><div class="card-head"><div><div class="card-title">💰 Monthly Spend</div><div class="card-sub">Service costs by month</div></div></div><div style="padding:1.1rem"><div class="chart">${chartHtml}</div><div style="font-size:.72rem;color:var(--text3);margin-top:.4rem">Hover bars for amount · Total ₹${total.toLocaleString()}</div></div></div>
+    </div>
+    <div class="card"><div class="card-head"><div class="card-title">📜 Recent Service History</div><button class="btn btn-ghost" style="font-size:.72rem" onclick="nav('history')">All →</button></div><div class="tbl-wrap"><table><thead><tr><th>Vehicle</th><th>Service</th><th>Date</th><th>Cost</th><th>Status</th></tr></thead><tbody>${rows.length ? rows.join('') : '<tr><td colspan="5"><div class="empty" style="padding:2rem"><div class="empty-ico">📋</div><p>No records yet</p></div></td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ══════════════════════════════════════════════════
+   VEHICLES
+══════════════════════════════════════════════════ */
+async function renderVehicles() {
+  const vs = await DB.all('vehicles');
+  const cards = vs.map(v => {
+    const next = nextSvcDate(v.last_service, v.service_interval);
+    const days = daysDiff(next);
+    const pct = svcPct(v.last_service, v.service_interval);
+    const pc = pct >= 90 ? 'prog-red' : pct >= 70 ? 'prog-orange' : 'prog-green';
+    return `<div class="card vc">
+      <div class="vc-top">
+        <div><div class="vc-brand" style="display:flex;align-items:center;gap:.4rem"><span style="width:8px;height:8px;border-radius:50%;background:${v.color||'var(--accent)'};display:inline-block"></span>${v.brand}</div><div class="vc-name">${v.model}</div><div style="font-size:.72rem;color:var(--text3);margin-top:.1rem">${v.type} · ${v.fuel} · ${v.year}</div></div>
+        <div class="vc-reg">${v.reg}</div>
+      </div>
+      <div class="vc-metas">
+        <div class="vc-meta"><div class="vc-meta-v">${(v.odometer||0).toLocaleString()}</div><div class="vc-meta-l">km</div></div>
+        <div class="vc-meta"><div class="vc-meta-v">${fmtDate(v.last_service).split(' ').slice(0,2).join(' ')}</div><div class="vc-meta-l">Last svc</div></div>
+        <div class="vc-meta"><div class="vc-meta-v">${fmtDate(next).split(' ').slice(0,2).join(' ')}</div><div class="vc-meta-l">Next due</div></div>
+        <div class="vc-meta"><div class="vc-meta-v">${v.service_interval}d</div><div class="vc-meta-l">Interval</div></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-top"><span>Interval used</span><span>${pct}%</span></div>
+        <div class="prog-track"><div class="prog-fill ${pc}" style="width:${pct}%"></div></div>
+      </div>
+      <div class="vc-foot">
+        ${statusPill(days)}
+        <div class="vc-actions">
+          <button class="ic-btn" onclick="openOdo(${v.id})" title="Update Odometer">🛣</button>
+          <button class="ic-btn" onclick="openVehicleModal(${v.id})" title="Edit">✏️</button>
+          <button class="ic-btn r" onclick="delVehicle(${v.id})" title="Delete">🗑</button>
+          <button class="btn btn-accent" style="padding:.3rem .85rem;font-size:.75rem" onclick="openBookingFor(${v.id})">Book</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  $('p-vehicles').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem"><div style="font-size:.95rem;font-weight:800">My Vehicles <span style="color:var(--text3);font-size:.8rem;font-weight:400">(${vs.length})</span></div></div>${vs.length ? `<div class="vgrid">${cards.join('')}</div>` : '<div class="empty"><div class="empty-ico">🚗</div><h3>No vehicles registered</h3><p>Add your first vehicle to start tracking.</p><button class="btn btn-accent" style="margin-top:1rem" onclick="openVehicleModal()">+ Add Vehicle</button></div>'}`;
+}
+
+/* ══════════════════════════════════════════════════
+   REMINDERS
+══════════════════════════════════════════════════ */
+async function renderReminders() {
+  const vs = await DB.all('vehicles');
+  const rems = vs.map(v => ({ ...v, next: nextSvcDate(v.last_service, v.service_interval), days: daysDiff(nextSvcDate(v.last_service, v.service_interval)) })).sort((a,b) => a.days - b.days);
+  const grp = (title, icon, list, col) => {
+    if (!list.length) return '';
+    const items = list.map(r => {
+      const dayLbl = r.days<0 ? (Math.abs(r.days)+'d overdue') : r.days===0 ? 'Today!' : (r.days+'d left');
+      return '<div class="rem-item">'
+        + '<div class="rem-dot" style="background:'+col+'"></div>'
+        + '<div class="rem-info"><div class="rem-name">'+r.brand+' '+r.model+' <span style="color:var(--text3);font-weight:400">('+r.reg+')</span></div>'
+        + '<div class="rem-sub">'+r.type+' · '+r.fuel+' · Next: '+fmtDate(r.next)+'</div></div>'
+        + '<div class="rem-days" style="color:'+col+';font-size:.82rem;font-weight:800">'+dayLbl+'</div>'
+        + '<button class="btn btn-accent" style="padding:.3rem .8rem;font-size:.72rem;flex-shrink:0" onclick="openBookingFor('+r.id+')">Book Now</button>'
+        + '</div>';
+    }).join('');
+    return '<div class="card" style="margin-bottom:1rem"><div class="card-head"><div class="card-title">'+icon+' '+title+' <span style="color:var(--text3);font-weight:400;font-size:.8rem">('+list.length+')</span></div></div><div style="padding:1rem"><div class="rem-list">'+items+'</div></div></div>';
+  };
+  $('p-reminders').innerHTML = `<div style="margin-bottom:1.25rem"><div style="font-size:.95rem;font-weight:800">Service Reminders</div><div style="font-size:.78rem;color:var(--text3);margin-top:.2rem">Calculated from last service date + interval</div></div>${vs.length ? '' : '<div class="empty"><div class="empty-ico">🔔</div><h3>No vehicles</h3><p>Add vehicles to see reminders.</p></div>'}${grp('Overdue Services','🚨',rems.filter(r=>r.days<0),'var(--red)')}${grp('Due Within 30 Days','⏰',rems.filter(r=>r.days>=0&&r.days<=30),'var(--orange)')}${grp('Upcoming (>30 Days)','✅',rems.filter(r=>r.days>30),'var(--green)')}${rems.length?`<div class="card" style="padding:1rem 1.25rem;display:flex;justify-content:space-between;align-items:center"><span style="font-size:.82rem;color:var(--text2)">📧 Reminders sent 7 days before service is due</span><span class="tag tag-green">✓ Active</span></div>`:''}`;
+}
+
+/* ══════════════════════════════════════════════════
+   BOOKING
+══════════════════════════════════════════════════ */
+async function renderBooking() {
+  const [bs, vs, cs] = await Promise.all([DB.all('bookings'), DB.all('vehicles'), DB.all('centers')]);
+  const steps = ['Pending','Accepted','In Service','Completed'];
+  const rows = bs.map(b => {
+    const v = vs.find(x => x.id === b.vehicle_id);
+    const c = cs.find(x => x.id === b.center_id);
+    const si = steps.indexOf(b.status);
+    const sc = {Pending:'tag-yellow',Accepted:'tag-blue',  'In Service':'tag-orange',Completed:'tag-green',Cancelled:'tag-gray'}[b.status]||'tag-gray';
+    const stepper = steps.map((s,i) => {
+      const cls = i<si?'done':i===si?'curr':'';
+      const col = i===si?'var(--text)':'var(--text3)';
+      const line = i<steps.length-1 ? '<div class="sline '+(i<si?'done':'')+'"></div>' : '';
+      return '<div class="snode"><div class="scirc '+cls+'">'+(i<si?'✓':i+1)+'</div><span style="color:'+col+';font-size:.66rem">'+s+'</span></div>'+line;
+    }).join('');
+    const advBtn = (b.status!=='Completed'&&b.status!=='Cancelled') ? '<button class="btn btn-green" style="padding:.28rem .65rem;font-size:.7rem" onclick="advanceBooking('+b.id+')">\u25b6</button>' : '';
+    return `<tr><td><div class="td-b">${v?v.brand+' '+v.model:'\u2014'}</div><div class="td-m">${v?v.reg:''}</div></td><td style="font-size:.82rem">${b.service_type}</td><td style="font-size:.8rem">${fmtDate(b.booking_date)}<div class="td-m">${b.time_slot||''}</div></td><td style="font-size:.78rem">${c?c.name:'\u2014'}</td><td><div class="stepper">${stepper}</div></td><td><span class="tag ${sc}">${b.status}</span></td><td><div style="display:flex;gap:.35rem">${advBtn}<button class="btn btn-red" style="padding:.28rem .65rem;font-size:.7rem" onclick="delBooking(${b.id})">\u2715</button></div></td></tr>`;
+  });
+  $('p-booking').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem"><div style="font-size:.95rem;font-weight:800">Service Bookings</div><button class="btn btn-accent" onclick="openBookingModal()">+ New Booking</button></div><div class="card"><div class="tbl-wrap"><table><thead><tr><th>Vehicle</th><th>Service</th><th>Date & Time</th><th>Center</th><th>Progress</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.length?rows.join(''):'<tr><td colspan="7"><div class="empty" style="padding:2rem"><div class="empty-ico">📅</div><h3>No bookings yet</h3><p>Book your first service appointment.</p></div></td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ══════════════════════════════════════════════════
+   HISTORY
+══════════════════════════════════════════════════ */
+let hFilt = 'All';
+async function renderHistory(f) {
+  if (f !== undefined) hFilt = f;
+  const [hs, vs] = await Promise.all([DB.all('service_history'), DB.all('vehicles')]);
+  const types = [...new Set(hs.map(h => h.service_type))];
+  let list = hFilt === 'All' ? hs : hs.filter(h => h.service_type === hFilt);
+  list = [...list].sort((a,b) => new Date(b.service_date)-new Date(a.service_date));
+  const totalCost = list.reduce((s,h) => s+(h.cost||0), 0);
+  const rows = list.map(h => {
+    const v = vs.find(x => x.id === h.vehicle_id);
+    return `<tr><td><div class="td-b">${v?v.brand+' '+v.model:'Unknown'}</div><div class="td-m">${v?v.reg:''}</div></td><td style="font-size:.82rem">${h.service_type}</td><td style="font-size:.8rem">${fmtDate(h.service_date)}</td><td style="font-size:.78rem">${h.center||'—'}</td><td>₹${(h.cost||0).toLocaleString()}</td><td style="font-size:.75rem;color:var(--text2);max-width:160px">${h.description||'—'}</td><td style="font-size:.78rem">${fmtDate(h.next_service_date)}</td><td><span class="tag tag-green">✓ Done</span></td><td><div style="display:flex;gap:.3rem"><button class="ic-btn" onclick="openHistoryModal(${h.id})">✏️</button><button class="ic-btn r" onclick="delHistory(${h.id})">🗑</button></div></td></tr>`;
+  });
+  const fbns = ['All',...types].map(t => `<button class="flt ${hFilt===t?'on':''}" onclick="renderHistory('${t}')">${t}</button>`).join('');
+  $('p-history').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem"><div><div style="font-size:.95rem;font-weight:800">Service History <span style="color:var(--text3);font-weight:400;font-size:.8rem">(${list.length} records)</span></div><div style="font-size:.75rem;color:var(--text3);margin-top:.15rem">Total ₹${totalCost.toLocaleString()}</div></div><button class="btn btn-accent" onclick="openHistoryModal()">+ Add Record</button></div><div class="flt-row">${fbns}</div><div class="card"><div class="tbl-wrap"><table><thead><tr><th>Vehicle</th><th>Service Type</th><th>Date</th><th>Center</th><th>Cost</th><th>Description</th><th>Next Due</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.length?rows.join(''):'<tr><td colspan="9"><div class="empty" style="padding:2rem"><div class="empty-ico">📋</div><h3>No records found</h3></div></td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ══════════════════════════════════════════════════
+   CENTERS
+══════════════════════════════════════════════════ */
+async function renderCenters() {
+  const cs = await DB.all('centers');
+  const cards = cs.map(c => {
+    const tagsHtml = (c.tags||[]).map(t => '<span class="tag tag-gray">'+t+'</span>').join('');
+    const approvedBadge = c.approved ? '<span class="tag tag-green">&#10003; Auth</span>' : '<span class="tag tag-yellow">Pending</span>';
+    return `<div class="card cc"><div class="cc-head"><div><div class="cc-name">${c.name}</div></div>${approvedBadge}</div><div class="cc-loc">&#128205; ${c.location}</div><div class="cc-stars">${starsStr(c.rating)} <span style="color:var(--text3);font-size:.72rem">${c.rating} (${c.reviews})</span></div><div class="cc-tags">${tagsHtml} <span class="tag tag-blue">${c.type}</span></div><div style="font-size:.75rem;color:var(--text2)">&#128222; ${c.contact} &nbsp;&bull;&nbsp; &#9200; ${c.open}</div><div class="cc-foot"><span style="font-size:.75rem;color:var(--text3)">&#128207; ${c.distance}</span><div style="display:flex;gap:.4rem"><button class="ic-btn r" onclick="delCenter(${c.id})">&#128465;</button><button class="btn btn-accent" style="padding:.3rem .85rem;font-size:.75rem" onclick="openBookingModal(${c.id})">Book</button></div></div></div>`;
+  }).join('');
+  $('p-centers').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem"><div style="font-size:.95rem;font-weight:800">Service Centers <span style="color:var(--text3);font-weight:400;font-size:.8rem">(${cs.length})</span></div><button class="btn btn-accent" onclick="openCenterModal()">+ Add Center</button></div>${cs.length?`<div class="cgrid">${cards}</div>`:'<div class="empty"><div class="empty-ico">🏢</div><h3>No centers added</h3></div>'}`;
+}
+
+/* ══════════════════════════════════════════════════
+   ANALYTICS
+══════════════════════════════════════════════════ */
+async function renderAnalytics() {
+  const [vs, hs, bs] = await Promise.all([DB.all('vehicles'), DB.all('service_history'), DB.all('bookings')]);
+  const bc = {};
+  vs.forEach(v => bc[v.brand] = (bc[v.brand]||0)+1);
+  const maxB = Math.max(...Object.values(bc), 1);
+  const brandRows = Object.entries(bc).sort((a,b)=>b[1]-a[1]).map(([b,n]) => `<div class="bbar"><div class="bbar-label">${b}</div><div class="bbar-track"><div class="bbar-fill" style="width:${(n/maxB)*100}%"></div></div><div class="bbar-num">${n}</div></div>`).join('');
+  const bst = {};
+  bs.forEach(b => bst[b.status] = (bst[b.status]||0)+1);
+  const bstHtml = Object.entries(bst).map(([s,n]) => {
+    const c={Pending:'tag-yellow',Accepted:'tag-blue','In Service':'tag-orange',Completed:'tag-green',Cancelled:'tag-gray'}[s]||'tag-gray';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border)"><span class="tag ${c}">${s}</span><strong>${n}</strong></div>`;
+  }).join('');
+  const cbv = {};
+  hs.forEach(h => cbv[h.vehicle_id] = (cbv[h.vehicle_id]||0)+(h.cost||0));
+  const costRows = await Promise.all(Object.entries(cbv).map(async([vid,cost]) => {
+    const v = await DB.one('vehicles', parseInt(vid));
+    return `<tr><td>${v?v.brand+' '+v.model:'Unknown'}</td><td style="font-size:.78rem;color:var(--text2)">${v?v.reg:''}</td><td>₹${cost.toLocaleString()}</td><td>${hs.filter(h=>h.vehicle_id===parseInt(vid)).length}</td></tr>`;
+  }));
+  const total = hs.reduce((s,h)=>s+(h.cost||0),0);
+  const avg = hs.length ? Math.round(total/hs.length) : 0;
+  $('p-analytics').innerHTML = `<div style="margin-bottom:1.25rem;font-size:.95rem;font-weight:800">Analytics & Insights</div><div class="kpi-row" style="margin-bottom:1rem"><div class="card kpi c-accent"><div class="kpi-l">Vehicles</div><div class="kpi-v c-accent">${vs.length}</div></div><div class="card kpi c-accent"><div class="kpi-l">Records</div><div class="kpi-v" style="color:var(--purple)">${hs.length}</div></div><div class="card kpi c-green"><div class="kpi-l">Total Spent</div><div class="kpi-v c-green">₹${(total/1000).toFixed(1)}K</div></div><div class="card kpi c-orange"><div class="kpi-l">Avg Cost</div><div class="kpi-v c-orange">₹${(avg/1000).toFixed(1)}K</div></div></div><div class="ana-grid"><div class="card card-pad"><div class="card-title" style="margin-bottom:1rem">🚗 Vehicles by Brand</div>${brandRows||'<p style="color:var(--text3);font-size:.82rem">No data</p>'}</div><div class="card card-pad"><div class="card-title" style="margin-bottom:1rem">📅 Booking Status</div>${bstHtml||'<p style="color:var(--text3);font-size:.82rem">No bookings</p>'}</div></div><div class="card"><div class="card-head"><div class="card-title">💰 Service Cost by Vehicle</div></div><div class="tbl-wrap"><table><thead><tr><th>Vehicle</th><th>Registration</th><th>Total Cost</th><th>Services</th></tr></thead><tbody>${costRows.length?costRows.join(''):'<tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text3)">No data</td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ══════════════════════════════════════════════════
+   PROFILE
+══════════════════════════════════════════════════ */
+async function renderProfile() {
+  if (!CU) return;
+  const [vs, hs, allUsers] = await Promise.all([DB.all('vehicles'), DB.all('service_history'), DB.all('users')]);
+  const roleColor = CU.role==='owner'?'var(--accent)':CU.role==='service'?'var(--orange)':'var(--green)';
+  const roleLabel = CU.role==='owner'?'Vehicle Owner':CU.role==='service'?'Service Center':'Administrator';
+  const totalSpent = hs.reduce((s,h)=>s+(h.cost||0),0);
+  const overdueCount = vs.filter(v=>daysDiff(nextSvcDate(v.last_service,v.service_interval))<0).length;
+  const metaRows = [['Phone',CU.phone||'Not set'],['City',CU.city||'Not set'],['Joined',fmtDate(CU.created_at)],['User ID','#'+CU.id]]
+    .map(([l,v]) => '<div style="display:flex;justify-content:space-between;font-size:.8rem;padding:.5rem 0;border-bottom:1px solid var(--border)"><span style="color:var(--text3)">'+l+'</span><strong>'+v+'</strong></div>').join('');
+  const adminTable = CU.role==='admin' ? (
+    '<div class="card"><div class="card-head"><div class="card-title">👨‍💼 All Users ('+allUsers.length+')</div></div><div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>City</th><th>Joined</th></tr></thead><tbody>' +
+    allUsers.map(u => {
+      const rc = u.role==='admin'?'tag-blue':u.role==='service'?'tag-orange':'tag-green';
+      return '<tr><td class="td-b">'+u.first_name+' '+u.last_name+'</td><td style="font-size:.78rem">'+u.email+'</td><td><span class="tag '+rc+'">'+u.role+'</span></td><td style="font-size:.78rem">'+(u.city||'—')+'</td><td style="font-size:.78rem">'+fmtDate(u.created_at)+'</td></tr>';
+    }).join('') +
+    '</tbody></table></div></div>'
+  ) : '';
+  $('p-profile').innerHTML = `
+    <div class="pro-grid">
+      <div>
+        <div class="card card-pad" style="text-align:center;margin-bottom:1rem">
+          <div class="pro-av">${CU.first_name[0].toUpperCase()}</div>
+          <div style="font-size:1.1rem;font-weight:800">${CU.first_name} ${CU.last_name}</div>
+          <div style="font-size:.8rem;color:var(--text2);margin:.25rem 0 .75rem">${CU.email}</div>
+          <span class="tag" style="background:rgba(0,212,255,.08);color:${roleColor};border:1px solid ${roleColor}30">${roleLabel}</span>
+          <div style="display:flex;flex-direction:column;gap:0;margin-top:1.25rem">${metaRows}</div>
+          <button class="btn btn-ghost" style="width:100%;margin-top:1rem" onclick="openEditProfile()">✏️ Edit Profile</button>
+          <button class="logout-btn" style="margin-top:.5rem" onclick="doLogout()">🚪 Sign Out</button>
+        </div>
+      </div>
+      <div>
+        <div class="kpi-row" style="margin-bottom:1rem">
+          <div class="card kpi c-accent"><div class="kpi-l">Vehicles</div><div class="kpi-v c-accent">${vs.length}</div></div>
+          <div class="card kpi c-green"><div class="kpi-l">Services</div><div class="kpi-v c-green">${hs.length}</div></div>
+          <div class="card kpi c-orange"><div class="kpi-l">Total Spent</div><div class="kpi-v c-orange">₹${(totalSpent/1000).toFixed(1)}K</div></div>
+          <div class="card kpi c-red"><div class="kpi-l">Overdue</div><div class="kpi-v c-red">${overdueCount}</div></div>
+        </div>
+        <div class="card card-pad" style="margin-bottom:1rem">
+          <div class="card-title" style="margin-bottom:1.1rem">🔒 Change Password</div>
+          <div class="fg2">
+            <div class="fg3"><label>Current Password</label><input class="fc" id="cp_c" type="password" placeholder="Current password"/></div>
+            <div class="fg3"><label>New Password</label><input class="fc" id="cp_n" type="password" placeholder="Min 8 characters"/></div>
+            <div class="fg3"><label>Confirm New</label><input class="fc" id="cp_cf" type="password" placeholder="Repeat new password"/></div>
+          </div>
+          <button class="btn btn-accent" style="margin-top:.75rem" onclick="changePw()">Update Password</button>
+        </div>
+        ${adminTable}
+      </div>
+    </div>`;
+}
+
+async function changePw() {
+  const c=$('cp_c').value, n=$('cp_n').value, cf=$('cp_cf').value;
+  if(!c||!n||!cf){toast('Fill all fields','','yellow');return;}
+  if(hashPw(c)!==CU.password){toast('Wrong current password ⚠️','','red');return;}
+  if(n!==cf){toast('Passwords do not match ⚠️','','red');return;}
+  if(n.length<8){toast('Min 8 characters ⚠️','','yellow');return;}
+  CU.password=hashPw(n); await DB.upd('users',CU);
+  toast('Password Updated 🔒','','green');
+  $('cp_c').value='';$('cp_n').value='';$('cp_cf').value='';
+}
+
+async function openEditProfile() {
+  if(!CU)return;
+  openModal(`<div class="modal-h"><h3>✏️ Edit Profile</h3><button class="x-btn" onclick="closeModal()">×</button></div><div class="modal-b"><div class="fg2"><div class="fg3"><label>First Name</label><input class="fc" id="ep_f" value="${CU.first_name||''}"/></div><div class="fg3"><label>Last Name</label><input class="fc" id="ep_l" value="${CU.last_name||''}"/></div><div class="fg3"><label>Phone</label><input class="fc" id="ep_p" value="${CU.phone||''}"/></div><div class="fg3"><label>City</label><input class="fc" id="ep_c" value="${CU.city||''}"/></div></div></div><div class="modal-f"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveProfile()">Save Changes</button></div>`);
+}
+
+async function saveProfile() {
+  CU.first_name=$('ep_f').value.trim()||CU.first_name;
+  CU.last_name=$('ep_l').value.trim()||CU.last_name;
+  CU.phone=$('ep_p').value.trim();
+  CU.city=$('ep_c').value.trim();
+  await DB.upd('users',CU);
+  $('sbName').textContent=`${CU.first_name} ${CU.last_name}`;
+  $('sbAv').textContent=CU.first_name[0].toUpperCase();
+  toast('Profile updated ✅','','green');
+  closeModal();renderProfile();
+}
+
+/* ══════════════════════════════════════════════════
+   VEHICLE MODAL
+══════════════════════════════════════════════════ */
+async function openVehicleModal(id=null) {
+  let v={brand:'Maruti Suzuki',model:'',type:'Car',fuel:'Petrol',year:'',reg:'',purchase_date:'',last_service:'',service_interval:180,odometer:'',color:'#00d4ff'};
+  if(id){const e=await DB.one('vehicles',id);if(e)v=e;}
+  openModal(`<div class="modal-h"><h3>${id?'✏️ Edit Vehicle':'🚗 Add Vehicle'}</h3><button class="x-btn" onclick="closeModal()">×</button></div><div class="modal-b"><div class="fg2">
+    <div class="fg3"><label>Type</label><select class="fc" id="v_t">${['Car','Bike','SUV','Truck','Van'].map(x=>`<option ${v.type===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="fg3"><label>Fuel</label><select class="fc" id="v_f">${['Petrol','Diesel','CNG','Electric','Hybrid'].map(x=>`<option ${v.fuel===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="fg3"><label>Brand *</label><select class="fc" id="v_b">${['Maruti Suzuki','Honda','Hyundai','Tata','Toyota','Mahindra','Kia','MG','Volkswagen','Skoda','Other'].map(x=>`<option ${v.brand===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="fg3"><label>Model *</label><input class="fc" id="v_m" placeholder="e.g. Swift, City" value="${v.model||''}"/></div>
+    <div class="fg3"><label>Year</label><input class="fc" id="v_y" type="number" placeholder="2022" value="${v.year||''}"/></div>
+    <div class="fg3"><label>Reg Number *</label><input class="fc" id="v_r" placeholder="GJ05AB1234" value="${v.reg||''}" style="text-transform:uppercase"/></div>
+    <div class="fg3"><label>Purchase Date</label><input class="fc" id="v_pd" type="date" value="${v.purchase_date||''}"/></div>
+    <div class="fg3"><label>Last Service *</label><input class="fc" id="v_ls" type="date" value="${v.last_service||''}"/></div>
+    <div class="fg3"><label>Service Interval</label><select class="fc" id="v_iv">${[{v:90,l:'3 months (90d)'},{v:180,l:'6 months (180d)'},{v:365,l:'1 year (365d)'}].map(o=>`<option value="${o.v}" ${v.service_interval==o.v?'selected':''}>${o.l}</option>`).join('')}</select></div>
+    <div class="fg3"><label>Odometer (km)</label><input class="fc" id="v_od" type="number" placeholder="45000" value="${v.odometer||''}"/></div>
+    <div class="fg3"><label>Color</label><input class="fc" id="v_c" type="color" value="${v.color||'#00d4ff'}" style="height:40px;padding:.25rem"/></div>
+  </div></div><div class="modal-f"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveVehicle(${id||'null'})">${id?'Save Changes':'Add Vehicle'}</button></div>`);
+}
+
+async function saveVehicle(id) {
+  const m=$('v_m').value.trim(), r=$('v_r').value.trim().toUpperCase(), ls=$('v_ls').value;
+  if(!m||!r||!ls){toast('Fill required fields ⚠️','Model, Reg & Last Service required.','yellow');return;}
+  const d={brand:$('v_b').value,model:m,type:$('v_t').value,fuel:$('v_f').value,year:$('v_y').value,reg:r,purchase_date:$('v_pd').value,last_service:ls,service_interval:parseInt($('v_iv').value),odometer:parseInt($('v_od').value)||0,color:$('v_c').value};
+  if(id){d.id=id;await DB.upd('vehicles',d);toast('Vehicle updated ✅','','green');}
+  else{await DB.ins('vehicles',d);toast('Vehicle added 🚗',`${d.brand} ${d.model} registered!`,'green');}
+  closeModal();renderPage('vehicles');
+}
+
+async function delVehicle(id) {
+  const v=await DB.one('vehicles',id);
+  if(!await askConfirm('Delete Vehicle?',`Remove ${v.brand} ${v.model} (${v.reg})?`,'Delete','🚗'))return;
+  await DB.rm('vehicles',id);toast('Vehicle removed','','red');renderPage('vehicles');
+}
+
+async function openOdo(id) {
+  const v=await DB.one('vehicles',id);
+  openModal(`<div class="modal-h"><h3>🛣 Update Odometer</h3><button class="x-btn" onclick="closeModal()">×</button></div><div class="modal-b"><div style="font-size:.82rem;color:var(--text2);margin-bottom:1rem">${v.brand} ${v.model} · ${v.reg}</div><div class="fg3"><label>Current Reading (km)</label><input class="fc" id="ov" type="number" value="${v.odometer||0}"/></div><div style="font-size:.72rem;color:var(--text3);margin-top:.4rem">Previous: ${(v.odometer||0).toLocaleString()} km</div></div><div class="modal-f"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveOdo(${id})">Update</button></div>`);
+}
+async function saveOdo(id){const val=parseInt($('ov').value);if(isNaN(val))return;const v=await DB.one('vehicles',id);v.odometer=val;await DB.upd('vehicles',v);toast('Odometer updated 🛣','','green');closeModal();renderPage('vehicles');}
+
+/* ══════════════════════════════════════════════════
+   BOOKING MODAL
+══════════════════════════════════════════════════ */
+async function openBookingModal(prefCenter=null){
+  const[vs,cs]=await Promise.all([DB.all('vehicles'),DB.all('centers')]);
+  if(!vs.length){toast('No vehicles','Add a vehicle first.','yellow');return;}
+  _showBooking(vs,cs,null,prefCenter);
+}
+async function openBookingFor(vid){
+  const[vs,cs]=await Promise.all([DB.all('vehicles'),DB.all('centers')]);
+  _showBooking(vs,cs,vid,null);
+}
+function _showBooking(vs,cs,sv,sc){
+  openModal(`<div class="modal-h"><h3>📅 Book Service</h3><button class="x-btn" onclick="closeModal()">×</button></div><div class="modal-b"><div class="fg2">
+    <div class="fg3 fg2-full"><label>Vehicle *</label><select class="fc" id="b_v">${vs.map(v=>`<option value="${v.id}" ${v.id===sv?'selected':''}>${v.brand} ${v.model} — ${v.reg}</option>`).join('')}</select></div>
+    <div class="fg3 fg2-full"><label>Service Type *</label><select class="fc" id="b_st">${['Regular Servicing','Oil Change','Full Service','Wheel Alignment','AC Repair','Battery Check','Tyre Replacement','Denting & Painting','Inspection & Diagnosis'].map(t=>`<option>${t}</option>`).join('')}</select></div>
+    <div class="fg3 fg2-full"><label>Service Center *</label><select class="fc" id="b_c">${cs.map(c=>`<option value="${c.id}" ${c.id===sc?'selected':''}>${c.name} (${c.distance})</option>`).join('')}</select></div>
+    <div class="fg3"><label>Date *</label><input class="fc" id="b_d" type="date"/></div>
+    <div class="fg3"><label>Time</label><select class="fc" id="b_ti">${['9:00 AM','10:00 AM','11:00 AM','12:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'].map(t=>`<option>${t}</option>`).join('')}</select></div>
+    <div class="fg3 fg2-full"><label>Notes</label><input class="fc" id="b_n" placeholder="Any specific issues or requests..."/></div>
+  </div></div><div class="modal-f"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveBooking()">Confirm Booking</button></div>`);
+}
+async function saveBooking(){
+  const d=$('b_d').value;
+  if(!d){toast('Select a date ⚠️','','yellow');return;}
+  await DB.ins('bookings',{vehicle_id:parseInt($('b_v').value),center_id:parseInt($('b_c').value),booking_date:d,time_slot:$('b_ti').value,service_type:$('b_st').value,notes:$('b_n').value,status:'Pending',created_at:new Date().toISOString()});
+  toast('Booking confirmed 📅','Appointment scheduled successfully.','green');
+  closeModal();nav('booking');
+}
+async function advanceBooking(id){
+  const b=await DB.one('bookings',id);
+  const steps=['Pending','Accepted','In Service','Completed'];
+  const i=steps.indexOf(b.status);
+  if(i<steps.length-1){b.status=steps[i+1];await DB.upd('bookings',b);toast('Status updated ✅',`→ ${b.status}`,'green');renderBooking();}
+}
+async function delBooking(id){
+  if(!await askConfirm('Cancel Booking?','This booking will be removed.','Cancel Booking','📅'))return;
+  await DB.rm('bookings',id);toast('Booking removed','','red');renderBooking();
+}
+
+/* ══════════════════════════════════════════════════
+   HISTORY MODAL
+══════════════════════════════════════════════════ */
+async function openHistoryModal(id=null){
+  const vs=await DB.all('vehicles');
+  if(!vs.length){toast('No vehicles','Add a vehicle first.','yellow');return;}
+  let h={vehicle_id:'',service_date:'',service_type:'Regular Servicing',center:'',cost:'',description:'',next_service_date:'',status:'Completed'};
+  if(id){const ex=await DB.one('service_history',id);if(ex)h=ex;}
+  openModal(`<div class="modal-h"><h3>${id?'✏️ Edit':'📋 Add'} Service Record</h3><button class="x-btn" onclick="closeModal()">×</button></div><div class="modal-b"><div class="fg2">
+    <div class="fg3 fg2-full"><label>Vehicle *</label><select class="fc" id="h_v">${vs.map(v=>`<option value="${v.id}" ${h.vehicle_id===v.id?'selected':''}>${v.brand} ${v.model} — ${v.reg}</option>`).join('')}</select></div>
+    <div class="fg3"><label>Service Type *</label><select class="fc" id="h_t">${['Regular Servicing','Full Service','Oil Change','Wheel Alignment','AC Repair','Battery Check','Tyre Replacement','Denting & Painting'].map(t=>`<option ${h.service_type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="fg3"><label>Service Date *</label><input class="fc" id="h_d" type="date" value="${h.service_date||''}"/></div>
+    <div class="fg3"><label>Service Center</label><input class="fc" id="h_c" placeholder="Center name" value="${h.center||''}"/></div>
+    <div class="fg3"><label>Cost (₹)</label><input class="fc" id="h_co" type="number" placeholder="3500" value="${h.cost||''}"/></div>
+    <div class="fg3"><label>Next Service Date</label><input class="fc" id="h_n" type="date" value="${h.next_service_date||''}"/></div>
+    <div class="fg3 fg2-full"><label>Description / Parts Replaced</label><input class="fc" id="h_de" placeholder="e.g. Engine oil, air filter, brake pads..." value="${h.description||''}"/></div>
+    <div class="fg3"><label>Status</label><select class="fc" id="h_s">${['Completed','Pending','In Service'].map(s=>`<option ${h.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+  </div></div><div class="modal-f"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveHistory(${id||'null'})">${id?'Save Changes':'Add Record'}</button></div>`);
+}
+async function saveHistory(id){
+  const d=$('h_d').value;
+  if(!d){toast('Date required ⚠️','','yellow');return;}
+  const vid=parseInt($('h_v').value);
+  const data={vehicle_id:vid,service_date:d,service_type:$('h_t').value,center:$('h_c').value,cost:parseInt($('h_co').value)||0,next_service_date:$('h_n').value,description:$('h_de').value,status:$('h_s').value};
+  const v=await DB.one('vehicles',vid);
+  if(v&&(!v.last_service||d>v.last_service)){v.last_service=d;await DB.upd('vehicles',v);}
+  if(id){data.id=id;await DB.upd('service_history',data);toast('Record updated ✅','','green');}
+  else{await DB.ins('service_history',data);toast('Record added ✅','','green');}
+  closeModal();renderHistory();
+}
+async function delHistory(id){
+  if(!await askConfirm('Delete Record?','This record will be permanently removed.','Delete','📋'))return;
+  await DB.rm('service_history',id);toast('Record deleted','','red');renderHistory();
+}
+
+/* ══════════════════════════════════════════════════
+   CENTER MODAL
+══════════════════════════════════════════════════ */
+async function openCenterModal(){
+  openModal(`<div class="modal-h"><h3>🏢 Add Service Center</h3><button class="x-btn" onclick="closeModal()">×</button></div><div class="modal-b"><div class="fg2">
+    <div class="fg3 fg2-full"><label>Center Name *</label><input class="fc" id="c_n" placeholder="e.g. Maruti Authorised Service"/></div>
+    <div class="fg3 fg2-full"><label>Location *</label><input class="fc" id="c_l" placeholder="e.g. Varachha Road, Surat"/></div>
+    <div class="fg3"><label>Distance</label><input class="fc" id="c_d" placeholder="e.g. 2.5 km"/></div>
+    <div class="fg3"><label>Contact</label><input class="fc" id="c_co" placeholder="Phone number"/></div>
+    <div class="fg3"><label>Type</label><select class="fc" id="c_t"><option>Authorised</option><option>Multi-Brand</option><option>Workshop</option></select></div>
+    <div class="fg3"><label>Rating</label><input class="fc" id="c_r" type="number" min="1" max="5" step="0.1" placeholder="4.5"/></div>
+    <div class="fg3"><label>Opening Hours</label><input class="fc" id="c_o" placeholder="9AM–6PM"/></div>
+    <div class="fg3"><label>Reviews Count</label><input class="fc" id="c_rv" type="number" placeholder="120"/></div>
+    <div class="fg3 fg2-full"><label>Tags (comma-separated)</label><input class="fc" id="c_tg" placeholder="AC Repair, Denting, Painting"/></div>
+  </div></div><div class="modal-f"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveCenter()">Add Center</button></div>`);
+}
+async function saveCenter(){
+  const n=$('c_n').value.trim(),l=$('c_l').value.trim();
+  if(!n||!l){toast('Name & location required ⚠️','','yellow');return;}
+  await DB.ins('centers',{name:n,location:l,distance:$('c_d').value,contact:$('c_co').value,type:$('c_t').value,rating:parseFloat($('c_r').value)||4.0,open:$('c_o').value,reviews:parseInt($('c_rv').value)||0,tags:$('c_tg').value.split(',').map(t=>t.trim()).filter(Boolean),approved:true});
+  toast('Center added 🏢',n,'green');closeModal();renderPage('centers');
+}
+async function delCenter(id){
+  if(!await askConfirm('Delete Center?','This center will be removed.','Delete','🏢'))return;
+  await DB.rm('centers',id);toast('Center removed','','red');renderPage('centers');
+}
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+async function init() {
+  try {
+    await DB.open();
+    $('loadScreen').querySelector('.load-text').textContent = 'Ready!';
+
+    await new Promise(r => setTimeout(r, 1600));
+    $('loadScreen').classList.add('done');
+
+    // Check saved session
+    const uid = sessionStorage.getItem('ac_uid');
+    if (uid) {
+      try {
+        const user = await DB.one('users', parseInt(uid));
+        if (user) {
+          CU = user;
+          await seedData();
+          await launchApp(user);
+          return;
+        }
+      } catch(e) {}
+    }
+
+    // Show auth
+    setTimeout(() => { $('authScreen').classList.add('visible'); }, 500);
+
+  } catch(e) {
+    $('loadScreen').querySelector('.load-text').textContent = 'Error: ' + e.message;
+    toast('Database Error', e.message, 'red');
+  }
+}
+
+init();
+</script>
+</body>
+</html>
